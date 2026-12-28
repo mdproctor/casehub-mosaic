@@ -2,6 +2,8 @@ import { LitElement, html, css, nothing, type PropertyValues, type TemplateResul
 import { customElement, property, state } from 'lit/decorators.js';
 import { LiveRegionMixin } from '@casehubio/pages-primitives/a11y';
 import type { ContributorDetail } from './types.js';
+import { ContributorExtensionEvents, emitContributorExtensionEvent } from './events.js';
+import type { ContributorSelectedDetail } from './events.js';
 import type { TypedDataSet, TypedRow } from '@casehubio/pages-data';
 import { fromRows } from '@casehubio/pages-data';
 import { OUTCOME_COLUMNS, OUTCOME_TABLE_CONFIG, ID_COL } from './columns.js';
@@ -135,6 +137,12 @@ export class ContributorWorkbench extends LiveRegionMixin(LitElement) {
       this._detail = await response.json();
       this._loading = false;
       this.announce(`Contributor data loaded for ${this.actorId}`);
+      const globalScore = this._detail?.globalScore ?? 0;
+      emitContributorExtensionEvent<ContributorSelectedDetail>(
+        this,
+        ContributorExtensionEvents.CONTRIBUTOR_SELECTED,
+        { actorId: this.actorId, globalScore },
+      );
     } catch (err) {
       if ((err as Error).name === 'AbortError') return;
       this._loading = false;
@@ -168,6 +176,7 @@ export class ContributorWorkbench extends LiveRegionMixin(LitElement) {
         </div>
         <div slot="detail" class="detail-panel">
           ${this._renderOutcomeList()}
+          <slot name="detail-extra"></slot>
         </div>
       </pages-split-workbench>
     `;
@@ -186,6 +195,7 @@ export class ContributorWorkbench extends LiveRegionMixin(LitElement) {
           ${cls.lane.replace('_', ' ')}
         </span>
         <div class="intake-reason">${cls.classificationReason}</div>
+        <div aria-label="Custom header actions"><slot name="header-actions"></slot></div>
       </div>
       <agency-trust-score-panel
         mode="compact"

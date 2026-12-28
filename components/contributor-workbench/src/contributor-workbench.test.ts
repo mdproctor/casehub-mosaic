@@ -20,6 +20,8 @@ Object.defineProperty(global, 'IntersectionObserver', { value: IntersectionObser
 
 import './contributor-workbench.js';
 import type { ContributorDetail } from './types.js';
+import { ContributorExtensionEvents } from './events.js';
+import type { ContributorSelectedDetail } from './events.js';
 
 type ContributorWorkbenchEl = HTMLElement & {
   endpoint: string;
@@ -201,6 +203,70 @@ describe('agency-contributor-workbench', () => {
       await el.updateComplete;
       await vi.waitFor(() => expect(el._error).toBeTruthy());
       expect(announceSpy).toHaveBeenCalledWith(expect.stringContaining('Failed to load'));
+    });
+  });
+
+  describe('extension points', () => {
+    it('renders header-actions slot in summary section', async () => {
+      document.body.appendChild(el);
+      await el.updateComplete;
+      await vi.waitFor(() => expect(el._detail).toBeTruthy(), { timeout: 2000 });
+      await el.updateComplete;
+      const slot = el.shadowRoot!.querySelector('slot[name="header-actions"]');
+      expect(slot).toBeTruthy();
+    });
+
+    it('renders detail-extra slot in detail panel', async () => {
+      document.body.appendChild(el);
+      await el.updateComplete;
+      await vi.waitFor(() => expect(el._detail).toBeTruthy(), { timeout: 2000 });
+      await el.updateComplete;
+      const slot = el.shadowRoot!.querySelector('slot[name="detail-extra"]');
+      expect(slot).toBeTruthy();
+    });
+
+    it('emits contributor-selected when detail loads', async () => {
+      const handler = vi.fn();
+      el.addEventListener('contributor-selected', handler);
+      document.body.appendChild(el);
+      await el.updateComplete;
+      await vi.waitFor(() => expect(handler).toHaveBeenCalled(), { timeout: 2000 });
+      el.removeEventListener('contributor-selected', handler);
+    });
+
+    it('contributor-selected event has correct detail', async () => {
+      const handler = vi.fn();
+      el.addEventListener('contributor-selected', handler);
+      document.body.appendChild(el);
+      await el.updateComplete;
+      await vi.waitFor(() => expect(handler).toHaveBeenCalled(), { timeout: 2000 });
+      const detail = handler.mock.calls[0][0].detail as ContributorSelectedDetail;
+      expect(detail.actorId).toBe('contributor-1');
+      expect(detail.globalScore).toBe(0.78);
+      el.removeEventListener('contributor-selected', handler);
+    });
+
+    it('contributor-selected event bubbles and is composed', async () => {
+      const handler = vi.fn();
+      el.addEventListener('contributor-selected', handler);
+      document.body.appendChild(el);
+      await el.updateComplete;
+      await vi.waitFor(() => expect(handler).toHaveBeenCalled(), { timeout: 2000 });
+      const event = handler.mock.calls[0][0] as CustomEvent;
+      expect(event.bubbles).toBe(true);
+      expect(event.composed).toBe(true);
+      el.removeEventListener('contributor-selected', handler);
+    });
+
+    it('renders unchanged when no content is slotted', async () => {
+      document.body.appendChild(el);
+      await el.updateComplete;
+      await vi.waitFor(() => expect(el._detail).toBeTruthy(), { timeout: 2000 });
+      await el.updateComplete;
+      const workbench = el.shadowRoot!.querySelector('pages-split-workbench');
+      expect(workbench).toBeTruthy();
+      const badge = el.shadowRoot!.querySelector('.intake-lane-badge');
+      expect(badge).toBeTruthy();
     });
   });
 });
