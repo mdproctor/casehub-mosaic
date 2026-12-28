@@ -4,6 +4,7 @@ import { SwipeController } from './swipe-controller.js';
 import { MQ_TABLET, MQ_DESKTOP } from './responsive.js';
 import {
   ChannelEventTopics,
+  ChannelExtensionEvents,
   PushController, ALL_TOPICS,
   ChannelStateController,
   MessagingController,
@@ -22,6 +23,7 @@ import {
 import type {
   SendMessagePayload, ArtefactRef, QhorusChannel,
   CreateSpacePayload, RenameSpacePayload, DeleteSpacePayload, MoveChannelToSpacePayload,
+  ChannelSelectedDetail,
 } from './index.js';
 import type { ConnectionStatus } from './push-controller.js';
 
@@ -290,6 +292,12 @@ export class ConversationWorkbenchElement extends LitElement {
       const { channelId } = payload as { channelId: string };
       const latestId = this._channels.latestMessageId(channelId);
       if (latestId) this.config?.markRead?.(channelId, latestId);
+      const channelName = this._channels.channels.find(c => c.id === channelId)?.name ?? '';
+      this.dispatchEvent(new CustomEvent(ChannelExtensionEvents.CHANNEL_SELECTED, {
+        detail: { channelId, channelName } satisfies ChannelSelectedDetail,
+        bubbles: true,
+        composed: true,
+      }));
     }
     if (topic === ChannelEventTopics.CREATE_SPACE && this.config?.createSpace) {
       const { name } = payload as CreateSpacePayload;
@@ -366,7 +374,7 @@ export class ConversationWorkbenchElement extends LitElement {
   }
 
   private _renderDockStrip() {
-    return html`<div class="dock-strip">${ConversationWorkbenchElement.DOCK_ITEMS.map(item => html`<button class="dock-btn ${this._isDockOpen(item.panelId) ? 'active' : ''}" title=${item.label} aria-label=${item.label} @click=${() => this._toggleDock(item.panelId)}>${item.icon}</button>`)}<span class="spacer"></span></div>`;
+    return html`<div class="dock-strip">${ConversationWorkbenchElement.DOCK_ITEMS.map(item => html`<button class="dock-btn ${this._isDockOpen(item.panelId) ? 'active' : ''}" title=${item.label} aria-label=${item.label} @click=${() => this._toggleDock(item.panelId)}>${item.icon}</button>`)}<span class="spacer"></span><slot name="header-extra"></slot></div>`;
   }
 
   private _renderPanel(panelId: string) {
@@ -398,9 +406,10 @@ export class ConversationWorkbenchElement extends LitElement {
       ${this._renderDockStrip()}
       ${leftPanels.map(p => html`<div class="nav-panel" style="width:${this._navWidth}px">${this._renderPanel(p)}</div>`)}
       ${leftPanels.length > 0 ? html`<div class="drag-handle" @pointerdown=${(e: PointerEvent) => this._onDragStart('nav', e)} @dblclick=${() => { this._navWidth = 240; this._layoutState = { ...this._layoutState, splits: { ...this._layoutState.splits, nav: 240 } }; this._saveLayout(); }}></div>` : nothing}
-      <div class="main-panel">${this._renderChat()}</div>
+      <div class="main-panel">${this._renderChat()}<slot name="message-context"></slot></div>
       ${rightPanels.length > 0 ? html`<div class="drag-handle" @pointerdown=${(e: PointerEvent) => this._onDragStart('member', e)} @dblclick=${() => { this._memberWidth = 220; this._layoutState = { ...this._layoutState, splits: { ...this._layoutState.splits, member: 220 } }; this._saveLayout(); }}></div>` : nothing}
       ${rightPanels.map(p => html`<div class="member-panel" style="width:${this._memberWidth}px">${this._renderPanel(p)}</div>`)}
+      <slot name="sidebar-extra"></slot>
     `;
   }
 

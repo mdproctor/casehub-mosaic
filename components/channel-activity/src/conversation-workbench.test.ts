@@ -119,5 +119,99 @@ describe('ConversationWorkbenchElement', () => {
       expect(config.layoutStore).toBe(store);
     });
   });
+
+  describe('extension points', () => {
+    function mockDesktopMode() {
+      (window.matchMedia as ReturnType<typeof vi.fn>).mockImplementation((query: string) => ({
+        matches: query.includes('min-width'), media: query,
+        addEventListener: vi.fn(), removeEventListener: vi.fn(),
+        addListener: vi.fn(), removeListener: vi.fn(),
+        onchange: null, dispatchEvent: vi.fn(),
+      }));
+    }
+
+    it('renders sidebar-extra slot in desktop mode', async () => {
+      mockDesktopMode();
+      const el = new ConversationWorkbenchElement();
+      el.config = minimalConfig();
+      document.body.appendChild(el);
+      await el.updateComplete;
+      const slot = el.shadowRoot!.querySelector('slot[name="sidebar-extra"]');
+      expect(slot).toBeTruthy();
+      el.remove();
+    });
+
+    it('renders message-context slot in desktop mode', async () => {
+      mockDesktopMode();
+      const el = new ConversationWorkbenchElement();
+      el.config = minimalConfig();
+      document.body.appendChild(el);
+      await el.updateComplete;
+      const slot = el.shadowRoot!.querySelector('slot[name="message-context"]');
+      expect(slot).toBeTruthy();
+      el.remove();
+    });
+
+    it('renders header-extra slot in desktop mode', async () => {
+      mockDesktopMode();
+      const el = new ConversationWorkbenchElement();
+      el.config = minimalConfig();
+      document.body.appendChild(el);
+      await el.updateComplete;
+      const slot = el.shadowRoot!.querySelector('slot[name="header-extra"]');
+      expect(slot).toBeTruthy();
+      el.remove();
+    });
+
+    it('emits channel-selected on SELECT_CHANNEL pages-event', async () => {
+      const el = new ConversationWorkbenchElement();
+      el.config = minimalConfig();
+      document.body.appendChild(el);
+      await el.updateComplete;
+
+      const handler = vi.fn();
+      el.addEventListener('channel-selected', handler);
+
+      el.dispatchEvent(new CustomEvent('pages-event', {
+        bubbles: true,
+        composed: true,
+        detail: {
+          topic: 'channel:selected',
+          payload: { channelId: 'ch-1' },
+        },
+      }));
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const detail = handler.mock.calls[0][0].detail;
+      expect(detail.channelId).toBe('ch-1');
+      el.removeEventListener('channel-selected', handler);
+      el.remove();
+    });
+
+    it('channel-selected event bubbles and is composed', async () => {
+      const el = new ConversationWorkbenchElement();
+      el.config = minimalConfig();
+      document.body.appendChild(el);
+      await el.updateComplete;
+
+      const handler = vi.fn();
+      el.addEventListener('channel-selected', handler);
+
+      el.dispatchEvent(new CustomEvent('pages-event', {
+        bubbles: true,
+        composed: true,
+        detail: {
+          topic: 'channel:selected',
+          payload: { channelId: 'ch-1' },
+        },
+      }));
+
+      const event = handler.mock.calls[0][0] as CustomEvent;
+      expect(event.bubbles).toBe(true);
+      expect(event.composed).toBe(true);
+      el.removeEventListener('channel-selected', handler);
+      el.remove();
+    });
+  });
 });
 

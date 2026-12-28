@@ -84,6 +84,28 @@ export interface DeleteChannelPayload {
   readonly channelId: string;
 }
 
+export const ChannelExtensionEvents = {
+  CHANNEL_SELECTED: 'channel-selected',
+  MESSAGE_ACTION: 'message-action',
+} as const;
+
+export interface ChannelSelectedDetail {
+  readonly channelId: string;
+  readonly channelName: string;
+}
+
+export interface MessageActionDetail {
+  readonly messageId: string;
+  readonly action: string;
+}
+
+declare global {
+  interface HTMLElementEventMap {
+    'channel-selected': CustomEvent<ChannelSelectedDetail>;
+    'message-action': CustomEvent<MessageActionDetail>;
+  }
+}
+
 export interface SelectChannelPayload {
   readonly channelId: string;
 }
