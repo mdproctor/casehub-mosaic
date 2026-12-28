@@ -9,7 +9,7 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { SwipeController } from './swipe-controller.js';
 import { MQ_TABLET, MQ_DESKTOP } from './responsive.js';
-import { ChannelEventTopics, PushController, ALL_TOPICS, ChannelStateController, MessagingController, MembershipController, ReactionController, CommitmentController, ChannelFeedElement, ChannelNavElement, ChannelMemberPanelElement, ChannelInputElement, ChannelTopicBarElement, ChannelTaskPanelElement, ChannelCorrelationPanelElement, ChannelArtifactPanelElement, } from './index.js';
+import { ChannelEventTopics, ChannelExtensionEvents, PushController, ALL_TOPICS, ChannelStateController, MessagingController, MembershipController, ReactionController, CommitmentController, ChannelFeedElement, ChannelNavElement, ChannelMemberPanelElement, ChannelInputElement, ChannelTopicBarElement, ChannelTaskPanelElement, ChannelCorrelationPanelElement, ChannelArtifactPanelElement, } from './index.js';
 void ChannelFeedElement;
 void ChannelNavElement;
 void ChannelMemberPanelElement;
@@ -82,6 +82,12 @@ let ConversationWorkbenchElement = class ConversationWorkbenchElement extends Li
                 const latestId = this._channels.latestMessageId(channelId);
                 if (latestId)
                     this.config?.markRead?.(channelId, latestId);
+                const channelName = this._channels.channels.find(c => c.id === channelId)?.name ?? '';
+                this.dispatchEvent(new CustomEvent(ChannelExtensionEvents.CHANNEL_SELECTED, {
+                    detail: { channelId, channelName },
+                    bubbles: true,
+                    composed: true,
+                }));
             }
             if (topic === ChannelEventTopics.CREATE_SPACE && this.config?.createSpace) {
                 const { name } = payload;
@@ -125,28 +131,28 @@ let ConversationWorkbenchElement = class ConversationWorkbenchElement extends Li
         { icon: ICON_PAPERCLIP, label: 'Artifacts', panelId: 'artifacts', defaultOpen: false },
     ]; }
     static { this.styles = css `
-    :host { display: flex; height: 100%; overflow: hidden; font-family: var(--pages-font-family, 'Inter', system-ui, sans-serif); background: var(--pages-neutral-1); color: var(--pages-neutral-12); }
-    .nav-panel { flex-shrink: 0; border-right: 1px solid var(--pages-neutral-4); overflow-y: auto; }
+    :host { display: flex; height: 100%; overflow: hidden; font-family: var(--pages-font-family, 'Inter', system-ui, sans-serif); background: var(--pages-neutral-1); color: var(--pages-neutral-12, #cdd6f4); }
+    .nav-panel { flex-shrink: 0; border-right: 1px solid var(--pages-neutral-4, #3b3d52); overflow-y: auto; }
     .main-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-    .member-panel { flex-shrink: 0; border-left: 1px solid var(--pages-neutral-4); overflow-y: auto; }
+    .member-panel { flex-shrink: 0; border-left: 1px solid var(--pages-neutral-4, #3b3d52); overflow-y: auto; }
     agency-channel-feed { flex: 1; min-height: 0; overflow-y: auto; }
     agency-channel-input { flex-shrink: 0; }
-    .dock-strip { display: flex; flex-direction: column; width: 40px; flex-shrink: 0; background: var(--pages-neutral-2); border-right: 1px solid var(--pages-neutral-4); padding: 6px 0; gap: 2px; align-items: center; }
+    .dock-strip { display: flex; flex-direction: column; width: 40px; flex-shrink: 0; background: var(--pages-neutral-2); border-right: 1px solid var(--pages-neutral-4, #3b3d52); padding: 6px 0; gap: 2px; align-items: center; }
     .dock-strip .spacer { flex: 1; }
-    .dock-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: none; border: none; border-radius: 6px; cursor: pointer; color: var(--pages-neutral-9); }
+    .dock-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: none; border: none; border-radius: 6px; cursor: pointer; color: var(--pages-neutral-9, #a6adc8); }
     .dock-btn svg { width: 20px; height: 20px; }
-    .dock-btn:hover { background: var(--pages-neutral-3); color: var(--pages-neutral-11); }
-    .dock-btn.active { color: var(--pages-accent-9); background: var(--pages-neutral-3); }
-    .phone-header { display: flex; align-items: center; height: 40px; padding: 0 4px; border-bottom: 1px solid var(--pages-neutral-4); flex-shrink: 0; gap: 2px; }
+    .dock-btn:hover { background: var(--pages-neutral-3); color: var(--pages-neutral-11, #f0f4ff); }
+    .dock-btn.active { color: var(--pages-accent-9, #89b4fa); background: var(--pages-neutral-3); }
+    .phone-header { display: flex; align-items: center; height: 40px; padding: 0 4px; border-bottom: 1px solid var(--pages-neutral-4, #3b3d52); flex-shrink: 0; gap: 2px; }
     .phone-header .spacer { flex: 1; }
     .phone-header .channel-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .sidebar-with-tabs { display: flex; flex-direction: column; width: 280px; flex-shrink: 0; border-right: 1px solid var(--pages-neutral-4); overflow-y: auto; }
+    .sidebar-with-tabs { display: flex; flex-direction: column; width: 280px; flex-shrink: 0; border-right: 1px solid var(--pages-neutral-4, #3b3d52); overflow-y: auto; }
     .tab-switcher { display: flex; flex-wrap: wrap; gap: var(--pages-space-1, 4px); padding: var(--pages-space-2, 8px); flex-shrink: 0; }
-    .tab-switcher button { display: inline-flex; align-items: center; gap: var(--pages-space-1, 4px); padding: var(--pages-space-1, 4px) var(--pages-space-2, 8px); font-size: var(--pages-font-size-xs, 11px); font-weight: 600; background: var(--pages-neutral-1); color: var(--pages-neutral-11); border: 1px solid var(--pages-neutral-5); border-radius: var(--pages-radius-full, 9999px); cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s; }
+    .tab-switcher button { display: inline-flex; align-items: center; gap: var(--pages-space-1, 4px); padding: var(--pages-space-1, 4px) var(--pages-space-2, 8px); font-size: var(--pages-font-size-xs, 11px); font-weight: 600; background: var(--pages-neutral-1); color: var(--pages-neutral-11, #f0f4ff); border: 1px solid var(--pages-neutral-5, #585b70); border-radius: var(--pages-radius-full, 9999px); cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s; }
     .tab-switcher button:hover { background: var(--pages-neutral-3); }
-    .tab-switcher button.active { background: var(--pages-accent-3); border-color: var(--pages-accent-7); color: var(--pages-accent-11); }
-    .tab-count { background: var(--pages-neutral-4); border-radius: var(--pages-radius-full, 9999px); padding: 0 var(--pages-space-1, 4px); font-size: var(--pages-font-size-xs, 11px); min-width: 16px; text-align: center; }
-    .tab-switcher button.active .tab-count { background: var(--pages-accent-5); }
+    .tab-switcher button.active { background: var(--pages-accent-3); border-color: var(--pages-accent-7, #7c93d4); color: var(--pages-accent-11, #cba6f7); }
+    .tab-count { background: var(--pages-neutral-4, #3b3d52); border-radius: var(--pages-radius-full, 9999px); padding: 0 var(--pages-space-1, 4px); font-size: var(--pages-font-size-xs, 11px); min-width: 16px; text-align: center; }
+    .tab-switcher button.active .tab-count { background: var(--pages-accent-5, #5a6fa8); }
     .sidebar-content { flex: 1; min-height: 0; overflow-y: auto; }
     .drawer { position: fixed; top: 0; bottom: 0; width: 280px; background: var(--pages-neutral-1); z-index: 50; overflow-y: auto; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: var(--pages-shadow-2, 2px 0 8px rgba(0,0,0,0.15)); }
     .drawer.left { left: 0; transform: translateX(-100%); }
@@ -157,16 +163,16 @@ let ConversationWorkbenchElement = class ConversationWorkbenchElement extends Li
     .backdrop.visible { opacity: 1; pointer-events: auto; }
     @media (prefers-reduced-motion: reduce) { .drawer, .backdrop { transition-duration: 0ms !important; } }
     .connection-banner { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12px; font-weight: 500; flex-shrink: 0; }
-    .connection-banner.reconnecting { background: var(--pages-warning-3); color: var(--pages-warning-11); }
-    .connection-banner.disconnected { background: var(--pages-danger-3); color: var(--pages-danger-11); }
+    .connection-banner.reconnecting { background: var(--pages-warning-3); color: var(--pages-warning-11, #fab387); }
+    .connection-banner.disconnected { background: var(--pages-danger-3); color: var(--pages-danger-11, #f38ba8); }
     .connection-spinner { width: 12px; height: 12px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .settings-panel { padding: 16px; }
     .settings-heading { margin: 0 0 16px; font-size: 14px; font-weight: 600; }
     .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 13px; cursor: pointer; }
     .drag-handle { width: 4px; cursor: col-resize; background: transparent; flex-shrink: 0; transition: background 0.15s; }
-    .drag-handle:hover { background: var(--pages-accent-7); }
-    .drag-handle:active { background: var(--pages-accent-9); }
+    .drag-handle:hover { background: var(--pages-accent-7, #7c93d4); }
+    .drag-handle:active { background: var(--pages-accent-9, #89b4fa); }
   `; }
     connectedCallback() {
         super.connectedCallback();
@@ -310,7 +316,7 @@ let ConversationWorkbenchElement = class ConversationWorkbenchElement extends Li
     `;
     }
     _renderDockStrip() {
-        return html `<div class="dock-strip">${ConversationWorkbenchElement_1.DOCK_ITEMS.map(item => html `<button class="dock-btn ${this._isDockOpen(item.panelId) ? 'active' : ''}" title=${item.label} aria-label=${item.label} @click=${() => this._toggleDock(item.panelId)}>${item.icon}</button>`)}<span class="spacer"></span></div>`;
+        return html `<div class="dock-strip">${ConversationWorkbenchElement_1.DOCK_ITEMS.map(item => html `<button class="dock-btn ${this._isDockOpen(item.panelId) ? 'active' : ''}" title=${item.label} aria-label=${item.label} @click=${() => this._toggleDock(item.panelId)}>${item.icon}</button>`)}<span class="spacer"></span><slot name="header-extra"></slot></div>`;
     }
     _renderPanel(panelId) {
         switch (panelId) {
@@ -343,9 +349,10 @@ let ConversationWorkbenchElement = class ConversationWorkbenchElement extends Li
       ${this._renderDockStrip()}
       ${leftPanels.map(p => html `<div class="nav-panel" style="width:${this._navWidth}px">${this._renderPanel(p)}</div>`)}
       ${leftPanels.length > 0 ? html `<div class="drag-handle" @pointerdown=${(e) => this._onDragStart('nav', e)} @dblclick=${() => { this._navWidth = 240; this._layoutState = { ...this._layoutState, splits: { ...this._layoutState.splits, nav: 240 } }; this._saveLayout(); }}></div>` : nothing}
-      <div class="main-panel">${this._renderChat()}</div>
+      <div class="main-panel">${this._renderChat()}<slot name="message-context"></slot></div>
       ${rightPanels.length > 0 ? html `<div class="drag-handle" @pointerdown=${(e) => this._onDragStart('member', e)} @dblclick=${() => { this._memberWidth = 220; this._layoutState = { ...this._layoutState, splits: { ...this._layoutState.splits, member: 220 } }; this._saveLayout(); }}></div>` : nothing}
       ${rightPanels.map(p => html `<div class="member-panel" style="width:${this._memberWidth}px">${this._renderPanel(p)}</div>`)}
+      <slot name="sidebar-extra"></slot>
     `;
     }
     _tabletCount(panelId) {

@@ -24,4 +24,8 @@ export const ChannelEventTopics = {
     CORRECT_MESSAGE: 'channel:correct-message',
     RETRACT_MESSAGE: 'channel:retract-message',
 };
+export const ChannelExtensionEvents = {
+    CHANNEL_SELECTED: 'channel-selected',
+    MESSAGE_ACTION: 'message-action',
+};
 //# sourceMappingURL=events.js.map
