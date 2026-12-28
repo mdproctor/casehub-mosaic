@@ -168,4 +168,93 @@ describe('agency-similarity-panel', () => {
     await el.updateComplete;
     expect(el.getAttribute('aria-label')).toBe('Past precedents');
   });
+
+  describe('extension points', () => {
+    function fireRowActivate(table: HTMLElement) {
+      table.dispatchEvent(new CustomEvent('row-activate', {
+        bubbles: true,
+        composed: true,
+        detail: {
+          row: {
+            text: (col: unknown) => {
+              const id = String(col);
+              if (id.includes('caseId')) return 'prec-001';
+              if (id.includes('outcome')) return 'Resolved';
+              return '';
+            },
+            number: (col: unknown) => {
+              const id = String(col);
+              if (id.includes('similarity')) return 92;
+              return 0;
+            },
+          },
+        },
+      }));
+    }
+
+    it('renders row-extra slot', async () => {
+      el.data = SAMPLE_DATA;
+      await el.updateComplete;
+      const slot = el.shadowRoot!.querySelector('slot[name="row-extra"]');
+      expect(slot).toBeTruthy();
+    });
+
+    it('renders detail-panel slot', async () => {
+      el.data = SAMPLE_DATA;
+      await el.updateComplete;
+      const slot = el.shadowRoot!.querySelector('slot[name="detail-panel"]');
+      expect(slot).toBeTruthy();
+    });
+
+    it('emits direct precedent-selected CustomEvent on row activation', async () => {
+      el.data = SAMPLE_DATA;
+      await el.updateComplete;
+
+      const handler = vi.fn();
+      el.addEventListener('precedent-selected', handler);
+
+      const table = el.shadowRoot!.querySelector('pages-table') as HTMLElement;
+      fireRowActivate(table);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const detail = handler.mock.calls[0][0].detail;
+      expect(detail.caseId).toBe('prec-001');
+      expect(detail.similarity).toBe(92);
+      expect(detail.outcome).toBe('Resolved');
+      el.removeEventListener('precedent-selected', handler);
+    });
+
+    it('precedent-selected event bubbles and is composed', async () => {
+      el.data = SAMPLE_DATA;
+      await el.updateComplete;
+
+      const handler = vi.fn();
+      el.addEventListener('precedent-selected', handler);
+
+      const table = el.shadowRoot!.querySelector('pages-table') as HTMLElement;
+      fireRowActivate(table);
+
+      const event = handler.mock.calls[0][0] as CustomEvent;
+      expect(event.bubbles).toBe(true);
+      expect(event.composed).toBe(true);
+      el.removeEventListener('precedent-selected', handler);
+    });
+
+    it('existing pages-event still fires on row activation', async () => {
+      el.data = SAMPLE_DATA;
+      await el.updateComplete;
+
+      const pagesHandler = vi.fn();
+      document.addEventListener('pages-event', pagesHandler);
+
+      const table = el.shadowRoot!.querySelector('pages-table') as HTMLElement;
+      fireRowActivate(table);
+
+      const pagesEvent = pagesHandler.mock.calls.find(
+        (c: unknown[]) => (c[0] as CustomEvent).detail.topic === 'precedent.selected'
+      );
+      expect(pagesEvent).toBeTruthy();
+      document.removeEventListener('pages-event', pagesHandler);
+    });
+  });
 });

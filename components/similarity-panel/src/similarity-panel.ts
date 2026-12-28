@@ -15,6 +15,22 @@ export const SimilarityPanelTopics = {
   PRECEDENT_SELECTED: 'precedent.selected',
 } as const;
 
+export const SimilarityExtensionEvents = {
+  PRECEDENT_SELECTED: 'precedent-selected',
+} as const;
+
+export interface PrecedentSelectedDetail {
+  readonly caseId: string;
+  readonly similarity: number;
+  readonly outcome: string;
+}
+
+declare global {
+  interface HTMLElementEventMap {
+    'precedent-selected': CustomEvent<PrecedentSelectedDetail>;
+  }
+}
+
 const CASE_ID_COL = columnId('caseId');
 const SIMILARITY_COL = columnId('similarity');
 const OUTCOME_COL = columnId('outcome');
@@ -104,6 +120,15 @@ export class SimilarityPanel extends DataSourceMixin(LitElement) {
       similarity: row.number(SIMILARITY_COL),
       outcome: row.text(OUTCOME_COL),
     });
+    this.dispatchEvent(new CustomEvent(SimilarityExtensionEvents.PRECEDENT_SELECTED, {
+      detail: {
+        caseId: row.text(CASE_ID_COL),
+        similarity: row.number(SIMILARITY_COL),
+        outcome: row.text(OUTCOME_COL),
+      } satisfies PrecedentSelectedDetail,
+      bubbles: true,
+      composed: true,
+    }));
   }
 
   override render() {
@@ -119,6 +144,8 @@ export class SimilarityPanel extends DataSourceMixin(LitElement) {
         client-sort
         @row-activate=${this._handleRowActivate}
       ></pages-table>
+      <slot name="row-extra"></slot>
+      <slot name="detail-panel"></slot>
     `;
   }
 }
