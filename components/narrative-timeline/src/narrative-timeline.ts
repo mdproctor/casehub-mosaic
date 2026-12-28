@@ -7,6 +7,8 @@ import type { StatusStepNode } from '@casehubio/pages-primitives';
 import '@casehubio/pages-primitives';
 import { narrativeStepToNode } from './narrative-step-adapter.js';
 import type { SignalDigest, StepDecisionSummary, NarrativeState } from './types.js';
+import { NarrativeExtensionEvents, emitNarrativeExtensionEvent } from './events.js';
+import type { StepSelectedDetail } from './events.js';
 
 const SIGNAL_ICONS: Record<string, string> = {
   ROUTING: '→',
@@ -44,6 +46,9 @@ export class NarrativeTimeline extends DataSourceMixin(LitElement) {
       padding: var(--pages-space-4, 1rem);
     }
 
+    .step-clickable { cursor: pointer; border-radius: 4px; }
+    .step-clickable:hover { background: var(--pages-neutral-2, #f5f5f5); }
+
     .narrative-explanation {
       padding: var(--pages-space-3, 0.75rem) var(--pages-space-4, 1rem);
       background: var(--pages-accent-2, #eff6ff);
@@ -73,12 +78,25 @@ export class NarrativeTimeline extends DataSourceMixin(LitElement) {
 
     return html`
       <span class="ssi-dot ssi-dot--${node.variant}" aria-hidden="true"></span>
-      <span class="ssi-content">
+      <span class="ssi-content step-clickable"
+            role="button"
+            tabindex="0"
+            aria-label="Select step ${step.stepName}"
+            @click=${() => this._handleStepClick(step)}
+            @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this._handleStepClick(step); } }}>
         <div style="font-weight: 600; font-size: 14px; color: var(--pages-neutral-12, #171717); margin-bottom: 4px;">${step.stepName}</div>
         ${step.signals.map(s => this._renderSignal(s))}
       </span>
     `;
   };
+
+  private _handleStepClick(step: StepDecisionSummary): void {
+    emitNarrativeExtensionEvent<StepSelectedDetail>(
+      this,
+      NarrativeExtensionEvents.STEP_SELECTED,
+      { caseId: step.caseId, stepName: step.stepName },
+    );
+  }
 
   private _renderSignal(signal: SignalDigest): TemplateResult {
     const color = SIGNAL_COLORS[signal.signalType] ?? SIGNAL_COLORS.STEP_OUTCOME;
@@ -124,6 +142,7 @@ export class NarrativeTimeline extends DataSourceMixin(LitElement) {
       ${this._explanation ? html`
         <div class="narrative-explanation">${this._explanation}</div>
       ` : nothing}
+      <slot name="narrative-extra"></slot>
       <pages-status-step-list
         direction="vertical"
         selection-mode="none"
@@ -131,6 +150,7 @@ export class NarrativeTimeline extends DataSourceMixin(LitElement) {
         .renderItem=${this._renderNarrativeItem}
         aria-label="Decision steps"
       ></pages-status-step-list>
+      <slot name="signal-renderer"></slot>
     `;
   }
 }

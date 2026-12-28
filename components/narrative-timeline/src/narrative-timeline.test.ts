@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StepSelectedDetail } from './events.js';
 import './narrative-timeline.js';
 import type { StepDecisionSummary } from './types.js';
 
@@ -125,5 +126,107 @@ describe('agency-narrative-timeline', () => {
 
   it('has correct ARIA attributes', async () => {
     expect(el.getAttribute('aria-label')).toBe('Decision narrative');
+  });
+
+  describe('extension points', () => {
+    it('renders signal-renderer slot', async () => {
+      el._steps = [STEP];
+      await el.updateComplete;
+      const slot = el.shadowRoot!.querySelector('slot[name="signal-renderer"]');
+      expect(slot).toBeTruthy();
+    });
+
+    it('renders narrative-extra slot', async () => {
+      el._explanation = 'Some explanation';
+      el._steps = [STEP];
+      await el.updateComplete;
+      const slot = el.shadowRoot!.querySelector('slot[name="narrative-extra"]');
+      expect(slot).toBeTruthy();
+    });
+
+    it('emits step-selected on step click', async () => {
+      el._steps = [STEP];
+      await el.updateComplete;
+
+      const handler = vi.fn();
+      el.addEventListener('step-selected', handler);
+
+      const stepList = getStepList(el);
+      await (stepList as any)?.updateComplete;
+
+      const clickTarget = stepList?.shadowRoot?.querySelector('[role="button"]') as HTMLElement;
+      expect(clickTarget).toBeTruthy();
+      clickTarget?.click();
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      el.removeEventListener('step-selected', handler);
+    });
+
+    it('step-selected event has correct detail', async () => {
+      el._steps = [STEP];
+      await el.updateComplete;
+
+      const handler = vi.fn();
+      el.addEventListener('step-selected', handler);
+
+      const stepList = getStepList(el);
+      await (stepList as any)?.updateComplete;
+
+      const clickTarget = stepList?.shadowRoot?.querySelector('[role="button"]') as HTMLElement;
+      clickTarget?.click();
+
+      const detail = handler.mock.calls[0][0].detail as StepSelectedDetail;
+      expect(detail.caseId).toBe('case-42');
+      expect(detail.stepName).toBe('Risk review');
+      el.removeEventListener('step-selected', handler);
+    });
+
+    it('step-selected event bubbles and is composed', async () => {
+      el._steps = [STEP];
+      await el.updateComplete;
+
+      const handler = vi.fn();
+      el.addEventListener('step-selected', handler);
+
+      const stepList = getStepList(el);
+      await (stepList as any)?.updateComplete;
+
+      const clickTarget = stepList?.shadowRoot?.querySelector('[role="button"]') as HTMLElement;
+      clickTarget?.click();
+
+      const event = handler.mock.calls[0][0] as CustomEvent;
+      expect(event.bubbles).toBe(true);
+      expect(event.composed).toBe(true);
+      el.removeEventListener('step-selected', handler);
+    });
+
+    it('step items have role=button and tabindex', async () => {
+      el._steps = [STEP];
+      await el.updateComplete;
+
+      const stepList = getStepList(el);
+      await (stepList as any)?.updateComplete;
+
+      const btn = stepList?.shadowRoot?.querySelector('[role="button"]') as HTMLElement;
+      expect(btn).toBeTruthy();
+      expect(btn.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('step items respond to Enter key', async () => {
+      el._steps = [STEP];
+      await el.updateComplete;
+
+      const handler = vi.fn();
+      el.addEventListener('step-selected', handler);
+
+      const stepList = getStepList(el);
+      await (stepList as any)?.updateComplete;
+
+      const btn = stepList?.shadowRoot?.querySelector('[role="button"]') as HTMLElement;
+      btn?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      el.removeEventListener('step-selected', handler);
+    });
   });
 });
