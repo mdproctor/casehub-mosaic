@@ -975,6 +975,7 @@ export class NotificationInbox extends NotificationInboxBase {
         ${this.batchError
           ? html`<span class="batch-error">${this.batchError}</span>`
           : nothing}
+        <slot name="action-bar-extra"></slot>
       </div>
     `;
   }
@@ -984,6 +985,7 @@ export class NotificationInbox extends NotificationInboxBase {
       <div class="inbox-container" aria-live="polite">
         ${this.renderTabs()}
         ${this.renderFilterBar()}
+        <slot name="notification-content"></slot>
         ${this._actionError ? html`<div class="error-banner" role="alert">${this._actionError}</div>` : nothing}
         ${this.renderItems()}
         ${this.renderBatchActionBar()}

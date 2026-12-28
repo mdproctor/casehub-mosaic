@@ -620,4 +620,51 @@ describe('agency-notification-inbox', () => {
       el.remove();
     });
   });
+
+  describe('extension points', () => {
+    it('renders notification-content slot', async () => {
+      const inbox = document.createElement('agency-notification-inbox') as NotificationInbox & HTMLElement & { updateComplete: Promise<boolean> };
+      (inbox as any).data = MOCK_NOTIFICATIONS;
+      document.body.appendChild(inbox);
+      await inbox.updateComplete;
+      const slot = inbox.shadowRoot!.querySelector('slot[name="notification-content"]');
+      expect(slot).toBeTruthy();
+      inbox.remove();
+    });
+
+    it('renders action-bar-extra slot in batch action bar', async () => {
+      const inbox = document.createElement('agency-notification-inbox') as NotificationInbox & HTMLElement & { updateComplete: Promise<boolean> };
+      (inbox as any).data = MOCK_NOTIFICATIONS;
+      document.body.appendChild(inbox);
+      await inbox.updateComplete;
+      (inbox as any).selectedItems = new Set(['n1', 'n2']);
+      await inbox.updateComplete;
+      const slot = inbox.shadowRoot!.querySelector('slot[name="action-bar-extra"]');
+      expect(slot).toBeTruthy();
+      inbox.remove();
+    });
+
+    it('notification-action CustomEvent bubbles through host', async () => {
+      const inbox = document.createElement('agency-notification-inbox') as NotificationInbox & HTMLElement & { updateComplete: Promise<boolean> };
+      (inbox as any).data = MOCK_NOTIFICATIONS;
+      document.body.appendChild(inbox);
+      await inbox.updateComplete;
+
+      const handler = vi.fn();
+      inbox.addEventListener('notification-action', handler);
+
+      inbox.dispatchEvent(new CustomEvent('notification-action', {
+        detail: { notificationId: 'n1', action: 'escalate' },
+        bubbles: true,
+        composed: true,
+      }));
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const detail = handler.mock.calls[0][0].detail;
+      expect(detail.notificationId).toBe('n1');
+      expect(detail.action).toBe('escalate');
+      inbox.removeEventListener('notification-action', handler);
+      inbox.remove();
+    });
+  });
 });

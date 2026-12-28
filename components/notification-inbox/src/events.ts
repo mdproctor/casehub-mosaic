@@ -23,6 +23,21 @@ export const NotificationEventTopics = {
  * @param topic Event topic string
  * @param payload Event payload
  */
+export const NotificationExtensionEvents = {
+  NOTIFICATION_ACTION: 'notification-action',
+} as const;
+
+export interface NotificationActionDetail {
+  readonly notificationId: string;
+  readonly action: string;
+}
+
+declare global {
+  interface HTMLElementEventMap {
+    'notification-action': CustomEvent<NotificationActionDetail>;
+  }
+}
+
 export function emitNotificationEvent<T>(
   target: EventTarget,
   topic: string,
