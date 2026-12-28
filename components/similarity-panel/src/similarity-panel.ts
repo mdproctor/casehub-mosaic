@@ -115,17 +115,14 @@ export class SimilarityPanel extends DataSourceMixin(LitElement) {
 
   private _handleRowActivate(e: CustomEvent) {
     const row = e.detail.row as TypedRow;
-    emitPagesEvent(this, SimilarityPanelTopics.PRECEDENT_SELECTED, {
+    const detail: PrecedentSelectedDetail = {
       caseId: row.text(CASE_ID_COL),
       similarity: row.number(SIMILARITY_COL),
       outcome: row.text(OUTCOME_COL),
-    });
+    };
+    emitPagesEvent(this, SimilarityPanelTopics.PRECEDENT_SELECTED, detail);
     this.dispatchEvent(new CustomEvent(SimilarityExtensionEvents.PRECEDENT_SELECTED, {
-      detail: {
-        caseId: row.text(CASE_ID_COL),
-        similarity: row.number(SIMILARITY_COL),
-        outcome: row.text(OUTCOME_COL),
-      } satisfies PrecedentSelectedDetail,
+      detail,
       bubbles: true,
       composed: true,
     }));

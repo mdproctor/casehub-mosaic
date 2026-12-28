@@ -20,7 +20,6 @@ Object.defineProperty(global, 'IntersectionObserver', { value: IntersectionObser
 
 import './contributor-workbench.js';
 import type { ContributorDetail } from './types.js';
-import { ContributorExtensionEvents } from './events.js';
 import type { ContributorSelectedDetail } from './events.js';
 
 type ContributorWorkbenchEl = HTMLElement & {
